@@ -15,9 +15,9 @@
 
 
 # VOLUME I: FUNDAMENTALS
-[Back to Table of Contents](./README.md)
----
 
+---
+[Back to Table of Contents](./README.md)
 ## Chapter 1: Variables and Primitive Data Types
 
 ### 📄 Page 1.1: The Java Virtual Machine & Memory Basics
