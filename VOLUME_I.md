@@ -1,5 +1,3 @@
----
-
 ### 🌟 A Thought for Every Learner
 
 > **कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।**  
@@ -19,6 +17,7 @@
 [Back to Table of Contents](./README.md)
 
 ## Chapter 1: Variables and Primitive Data Types
+
 
 ### 📄 Page 1.1: The Java Virtual Machine & Memory Basics
 Java is a statically-typed, class-based language. When Java code is compiled, it is not turned into machine code that your computer's CPU runs directly. Instead, it is compiled into bytecode (.class files). 
