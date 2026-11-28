@@ -13,10 +13,6 @@
 
 *Keep learning, keep practising, and give your best effort. Focus on the work and let progress follow.*
 
-# 🧬 Java Generics: Architecture and Syntax
-
-Generics is a powerful feature introduced in Java 5 that allows classes, interfaces, and methods to operate on objects of various types while maintaining type safety. Instead of writing code specific to String or Integer, you write code that handles a type placeholder, specified at the time of usage.
-
 ---
 
                                                               ##DAY--->1                                                             
