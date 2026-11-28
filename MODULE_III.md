@@ -485,6 +485,66 @@ try (Connection conn = DriverManager.getConnection(URL, USER, PASS)) {
 * **Common Scenarios:** E-commerce checkout (inventory deduction + order creation), bank transfers (debit + credit), and user registration (`users` + `user_profiles`).
 
 
-
 ```
+
+## Quick Flashcard Recap
+
+* **`CallableStatement` (`conn.prepareCall("{call ...}")`):**
+  * **`IN`:** Input parameter to DB.
+  * **`OUT`:** Output from DB → call `registerOutParameter(pos, Types.XXX)` before `execute()`, then read with `getXXX(pos)`.
+  * **`INOUT`:** Both input and updated output.
+* **Multiple ResultSets:** Loop with `while (hasResults)` → `cstmt.getResultSet()` → advance using `hasResults = cstmt.getMoreResults()`.
+* **BLOB vs. CLOB:**
+  * **BLOB:** Binary files (images, audio, PDFs).
+  * **CLOB:** Massive text (logs, articles).
+* **Golden Rules for Large Objects:**
+  1. Never `SELECT *` on tables holding BLOBs/CLOBs.
+  2. Stream via `setBinaryStream()` / `getBinaryStream()` to avoid `OutOfMemoryError`.
+  3. Use lazy loading (fetch large files only on explicit user download).
+
+## 1. Why DriverManager Fails at Scale vs. Connection Pooling
+
+* **The Cost of `DriverManager.getConnection()`:** Every call opens a physical network socket, runs a DB handshake, verifies credentials, and initializes a new DB session. Under heavy traffic (e.g., 1,000 concurrent users), this causes high latency and `"Too many connections"` crashes.
+* **How Connection Pooling (`javax.sql.DataSource`) Works:** Maintains a pool of pre-opened, reusable physical connections. Your app borrows a connection via `dataSource.getConnection()` and returns it to the pool when `conn.close()` is called (instead of destroying the socket).
+
+---
+
+## 2. HikariCP Setup & Key Configuration Properties
+
+* **HikariCP (`com.zaxxer:HikariCP:5.1.0`):** The fastest, industry-standard Java connection pool (default in Spring Boot).
+* **Core Pool Properties (`HikariConfig`):**
+  * `maximumPoolSize`: Max concurrent active connections (too low = threads wait; too high = exhausts DB RAM).
+  * `minimumIdle`: Minimum warm idle connections kept ready during low traffic.
+  * `idleTimeout`: Max time (ms) an idle connection sits in the pool before being retired.
+  * `connectionTimeout`: Max time (ms) a thread waits for a free connection before throwing an exception.
+
+### 📝 Source Code (HikariCPSetup)
+```java
+HikariConfig config = new HikariConfig();
+config.setJdbcUrl("jdbc:postgresql://localhost:5432/yourdbname");
+config.setUsername("postgres");
+config.setPassword("yourpassword");
+config.setMaximumPoolSize(10);
+config.setMinimumIdle(5);
+config.setConnectionTimeout(20000);
+
+HikariDataSource dataSource = new HikariDataSource(config);
+```
+
+### 3️⃣ Execution Output / Behavior Illustration (HikariCPSetup)
+```text
+// Note: Snippet illustration without a full class/main() wrapper.
+// Initializes HikariPool-1 with up to 10 maximum connections and 5 minimum idle warm connections ready for immediate borrowing via dataSource.getConnection().
+```
+
+---
+
+## 3. JDBC in Multi-Threaded Applications (Thread Safety)
+
+* **The Golden Rule:** Never share a single `Connection` object across multiple threads (concurrent `commit()` or `rollback()` calls will corrupt transactions).
+* **3 Thread-Safety Rules:**
+  1. **Borrow per thread/task:** Call `DatabasePool.getConnection()` inside the worker method/thread.
+  2. **Always use try-with-resources:** Automatically returns the borrowed connection to the pool immediately when the task completes.
+  3. **Keep `Statement` & `ResultSet` local:** Declare them as method-local variables so no other thread can access them.
+
 
