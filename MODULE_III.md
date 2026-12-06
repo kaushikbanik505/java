@@ -548,3 +548,44 @@ HikariDataSource dataSource = new HikariDataSource(config);
   3. **Keep `Statement` & `ResultSet` local:** Declare them as method-local variables so no other thread can access them.
 
 
+## 1. JDBC Best Practices (Preventing Resource Leaks)
+
+* **Always use try-with-resources (Java 7+):** Automatically closes `Connection`, `Statement`, and `ResultSet` even when exceptions occur, preventing the #1 cause of production failures (resource leakage).
+* **Avoid `SELECT *`:** Fetch only the columns you need to save memory and network bandwidth.
+* **Use `PreparedStatement`:** Never concatenate variables into raw `Statement` queries; this prevents SQL Injection.
+* **Use Batch Updates:** Group multiple inserts/updates into batches to minimize network round-trips.
+
+---
+
+## 2. Performance Tuning Tips
+
+* **Fetch Size (`statement.setFetchSize(100)`):** Increases the number of rows fetched per database round-trip (default is often `10`), speeding up large reports.
+* **Connection Pooling:** Always use a pool like HikariCP in production.
+* **Database Indexing:** Ensure `WHERE` clause columns are properly indexed on the database side.
+* **Short Transaction Boundaries:** Keep transactions brief to avoid holding row locks for too long.
+
+---
+
+## 3. Architecture: DAO Pattern, Layers & DTOs
+
+* **DAO (Data Access Object) Pattern:** Encapsulates all raw SQL inside dedicated classes (e.g., `userDao.save(user)`), keeping SQL isolated from the rest of the codebase.
+* **4-Tier Layered Architecture:**
+  1. **Presentation Layer:** User input / Web Controllers / `main` method.
+  2. **Service Layer:** Business logic and transaction management (e.g., age validation before saving).
+  3. **DAO / Repository Layer:** Pure SQL and data access logic.
+  4. **Database:** Physical data storage.
+* **DTO (Data Transfer Object):** Lightweight objects used to pass data safely between layers without exposing sensitive database fields (e.g., sending a `UserDTO` with `username` and `email` instead of a `User` entity containing `password`).
+
+---
+
+## 4. Spring JDBC & JDBC vs. ORM (Hibernate/JPA)
+
+* **Spring JDBC (`JdbcTemplate`):** Eliminates ~80% of raw JDBC boilerplate by automatically managing connections, row mapping, and exception translation (turning 20 lines of `SELECT` code into ~3 lines).
+
+| Use Raw / Spring JDBC When... | Use ORM (Hibernate / JPA) When... |
+| :--- | :--- |
+| You need absolute maximum performance. | You want faster development speed. |
+| You run complex, specialized SQL reports. | You perform standard CRUD operations. |
+| You work with small, simple databases. | You manage complex object relationships. |
+| You need complete control over every query. | You want the framework to generate SQL for you. |
+
